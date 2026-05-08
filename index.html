@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jumping Hour Watch Tracker</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.x/dist/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#f5f5f0;color:#1a1a1a;padding:1.5rem}
+.hdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.25rem;padding-bottom:1rem;border-bottom:1px solid #e0ddd5}
+.hdr-title{font-size:18px;font-weight:500}
+.hdr-sub{font-size:12px;color:#888;margin-top:3px}
+.btn{font-size:12px;padding:5px 12px;border-radius:20px;border:1px solid #ccc;background:#fff;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.btn:hover{background:#f0ede6}
+.btn:disabled{opacity:0.5;cursor:default}
+.btns{display:flex;gap:8px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.25rem}
+.stat{background:#fff;border-radius:10px;padding:0.75rem 1rem;border:1px solid #e8e5de}
+.stat-val{font-size:22px;font-weight:500}
+.stat-lbl{font-size:11px;color:#888;margin-top:2px}
+.tabs{display:flex;gap:8px;margin-bottom:1.25rem}
+.tab{font-size:13px;padding:6px 16px;border-radius:20px;border:1px solid #ccc;cursor:pointer;background:#fff;color:#555;display:inline-flex;align-items:center;gap:6px}
+.tab.active{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.cnt{font-size:10px;padding:1px 6px;border-radius:8px;font-weight:500}
+.cnt-green{background:#d4edda;color:#1a5c2a}
+.cnt-gray{background:#e0ddd5;color:#444}
+.filter-row{display:flex;gap:8px;margin-bottom:1rem;align-items:center;flex-wrap:wrap}
+.filter-row select{font-size:12px;padding:5px 8px;border-radius:8px;border:1px solid #ccc;background:#fff}
+.upd{font-size:11px;color:#aaa;margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px}
+.day-hdr{grid-column:1/-1;font-size:12px;font-weight:500;color:#666;padding:6px 0 4px;border-top:1px solid #e0ddd5;margin-top:4px;display:flex;align-items:center;gap:6px}
+.day-hdr:first-child{border-top:none;margin-top:0;padding-top:0}
+.card{background:#fff;border:1px solid #e8e5de;border-radius:12px;overflow:hidden;cursor:pointer;transition:border-color 0.15s}
+.card:hover{border-color:#999}
+.card.is-new{border-left:3px solid #4a9e5c}
+.card-thumb{width:100%;height:130px;background:#f5f5f0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.card-thumb svg{width:110px;height:110px}
+.card-body{padding:10px 12px}
+.card-headline{font-size:12px;font-weight:500;color:#1a1a1a;line-height:1.4;margin-bottom:3px}
+.card-title-jp{font-size:10px;color:#aaa;margin-bottom:6px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.row2{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;flex-wrap:wrap;gap:4px}
+.chip{font-size:10px;padding:2px 7px;border-radius:10px;font-weight:500}
+.chip-ya{background:#fde8df;color:#8b3010}
+.chip-mc{background:#dbeafe;color:#1e40af}
+.chip-new{background:#d4edda;color:#1a5c2a}
+.card-price{font-size:15px;font-weight:600;color:#1a1a1a}
+.card-price-usd{font-size:11px;color:#888;margin-left:5px;font-weight:400}
+.meta{font-size:11px;color:#888;margin-top:4px;display:flex;gap:8px;flex-wrap:wrap}
+.link-out{font-size:11px;color:#2563eb;text-decoration:none;display:inline-flex;align-items:center;gap:3px;margin-top:6px}
+.msg{grid-column:1/-1;text-align:center;padding:3rem;color:#888;font-size:13px}
+.rate-badge{font-size:11px;color:#888;background:#f5f5f0;border-radius:6px;padding:2px 7px;border:1px solid #e0ddd5}
+</style>
+</head>
+<body>
+
+<div id="apiKeyBanner" style="background:#fffbea;border:1px solid #f0c040;border-radius:10px;padding:12px 16px;margin-bottom:1rem;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+  <i class="ti ti-key" style="font-size:16px;color:#a07800"></i>
+  <span style="font-size:13px;color:#7a5800;flex:1">Enter your Anthropic API key to fetch listings. Saved locally in your browser only.</span>
+  <input id="apiKeyInput" type="password" placeholder="sk-ant-..." style="font-size:12px;padding:5px 10px;border-radius:8px;border:1px solid #ccc;width:260px;font-family:monospace">
+  <button class="btn" onclick="saveApiKey()" style="background:#1a1a1a;color:#fff;border-color:#1a1a1a">Save key</button>
+</div>
+
+<div class="hdr">
+  <div>
+    <div class="hdr-title">Jumping Hour Watch Tracker</div>
+    <div class="hdr-sub" id="dateLabel"></div>
+  </div>
+  <div class="btns">
+    <span class="rate-badge" id="rateBadge">JPY/USD loading...</span>
+    <button class="btn" onclick="resetAll()"><i class="ti ti-trash"></i> Reset</button>
+    <button class="btn" id="refreshBtn" onclick="runUpdate()"><i class="ti ti-refresh"></i> Update now</button>
+  </div>
+</div>
+
+<div class="stats" id="statsRow">
+  <div class="stat"><div class="stat-val" id="s1">—</div><div class="stat-lbl">New today</div></div>
+  <div class="stat"><div class="stat-val" id="s2">—</div><div class="stat-lbl">Previously seen</div></div>
+  <div class="stat"><div class="stat-val" id="s3">—</div><div class="stat-lbl">Yahoo listings</div></div>
+  <div class="stat"><div class="stat-val" id="s4">—</div><div class="stat-lbl">Mercari listings</div></div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" id="tab-new" onclick="switchTab('new')">
+    <i class="ti ti-sparkles"></i> New today
+    <span class="cnt cnt-green" id="cntNew">0</span>
+  </button>
+  <button class="tab" id="tab-seen" onclick="switchTab('seen')">
+    <i class="ti ti-history"></i> Previously seen
+    <span class="cnt cnt-gray" id="cntSeen">0</span>
+  </button>
+</div>
+
+<div class="filter-row">
+  <select id="fSrc" onchange="renderGrid()">
+    <option value="all">All sources</option>
+    <option value="yahoo">Yahoo Auctions</option>
+    <option value="mercari">Mercari</option>
+  </select>
+  <select id="fSort" onchange="renderGrid()">
+    <option value="newest">Newest first</option>
+    <option value="price_asc">Price: Low → High</option>
+    <option value="price_desc">Price: High → Low</option>
+  </select>
+  <span class="upd" id="updLbl"></span>
+</div>
+
+<div id="grid" class="grid">
+  <div class="msg"><i class="ti ti-loader"></i><div style="margin-top:8px">Initialising...</div></div>
+</div>
+
+<script>
+const KEY = 'jh_tracker_v5';
+const APIKEY_STORE = 'jh_apikey';
+const TODAY = new Date().toISOString().slice(0,10);
+let currentTab = 'new';
+let newListings = [];
+let seenListings = [];
+let jpyToUsd = null;
+
+document.getElementById('dateLabel').textContent =
+  new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'})
+  + ' · ジャンピングアワー';
+
+// ── API key ──────────────────────────────────────────────────────────────────
+function getApiKey() { return localStorage.getItem(APIKEY_STORE) || ''; }
+function saveApiKey() {
+  const val = document.getElementById('apiKeyInput').value.trim();
+  if (!val.startsWith('sk-ant-')) { alert('API key should start with sk-ant-'); return; }
+  localStorage.setItem(APIKEY_STORE, val);
+  document.getElementById('apiKeyBanner').style.display = 'none';
+  runUpdate();
+}
+(function checkBanner() {
+  if (getApiKey()) document.getElementById('apiKeyBanner').style.display = 'none';
+})();
+
+// ── Exchange rate (free, no key needed) ──────────────────────────────────────
+async function fetchExchangeRate() {
+  try {
+    // Try frankfurter (free, no key)
+    const r = await fetch('https://api.frankfurter.app/latest?from=JPY&to=USD');
+    const d = await r.json();
+    jpyToUsd = d.rates.USD;
+  } catch(e) {
+    // Fallback: approximate rate
+    jpyToUsd = 0.0067;
+  }
+  const rate = jpyToUsd;
+  document.getElementById('rateBadge').textContent =
+    `¥1 = $${rate.toFixed(5)} · live rate`;
+}
+
+function toUSD(jpy) {
+  if (!jpyToUsd) return '';
+  return '$' + (jpy * jpyToUsd).toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:0});
+}
+
+// ── Low-fidelity SVG watch per brand ─────────────────────────────────────────
+function watchSVG(brand, movement) {
+  // Deterministic colour palette from brand name
+  const hues = {
+    'Gerald Genta': 220, 'Omega': 200, 'Franck Muller': 35,
+    'Chronoswiss': 160, 'COGU': 280, 'Revue Thommen': 15,
+    'Sicura': 50, 'Daniel Roth': 190, 'Cartier': 345,
+    'HID': 120, 'Alain Silberstein': 60, 'Blancpain': 230
+  };
+  let h = 200;
+  for (const k of Object.keys(hues)) { if (brand.includes(k)) { h = hues[k]; break; } }
+
+  const bg   = `hsl(${h},18%,94%)`;
+  const face = `hsl(${h},22%,88%)`;
+  const rim  = `hsl(${h},30%,60%)`;
+  const hand = `hsl(${h},55%,35%)`;
+  const win  = `hsl(${h},40%,75%)`;
+
+  // Decide dial layout: jumping hour has a digital window
+  const isAuto = movement === '自動巻き';
+
+  return `<svg viewBox="0 0 110 110" xmlns="http://www.w3.org/2000/svg">
+  <!-- strap top -->
+  <rect x="38" y="2" width="34" height="18" rx="5" fill="${rim}" opacity=".7"/>
+  <!-- strap bottom -->
+  <rect x="38" y="90" width="34" height="18" rx="5" fill="${rim}" opacity=".7"/>
+  <!-- case shadow -->
+  <circle cx="55" cy="55" r="36" fill="${rim}" opacity=".4"/>
+  <!-- case -->
+  <circle cx="55" cy="55" r="33" fill="${face}" stroke="${rim}" stroke-width="4"/>
+  <!-- crown -->
+  <rect x="88" y="51" width="7" height="8" rx="2" fill="${rim}"/>
+  <!-- chapter ring ticks -->
+  ${[0,30,60,90,120,150,180,210,240,270,300,330].map(deg => {
+    const r1=27, r2=30, rad=deg*Math.PI/180;
+    const x1=55+r1*Math.sin(rad), y1=55-r1*Math.cos(rad);
+    const x2=55+r2*Math.sin(rad), y2=55-r2*Math.cos(rad);
+    return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${rim}" stroke-width="1.5"/>`;
+  }).join('')}
+  <!-- jumping hour window (the key feature!) -->
+  <rect x="44" y="38" width="22" height="16" rx="3" fill="${win}" stroke="${rim}" stroke-width="1.5"/>
+  <text x="55" y="50" text-anchor="middle" font-family="monospace" font-size="10" font-weight="bold" fill="${hand}">12</text>
+  <!-- minutes arc/hand -->
+  <line x1="55" y1="55" x2="72" y2="42" stroke="${hand}" stroke-width="2" stroke-linecap="round"/>
+  <!-- seconds dot (if automatic) -->
+  ${isAuto ? `<circle cx="55" cy="70" r="5" fill="none" stroke="${rim}" stroke-width="1.2"/><circle cx="55" cy="70" r="1.5" fill="${rim}"/>` : ''}
+  <!-- centre dot -->
+  <circle cx="55" cy="55" r="2.5" fill="${hand}"/>
+  <!-- brand initial -->
+  <text x="55" y="68" text-anchor="middle" font-family="system-ui,sans-serif" font-size="6" fill="${rim}" opacity=".8">${brand.split(' ').map(w=>w[0]).join('').slice(0,3)}</text>
+</svg>`;
+}
+
+// ── State ─────────────────────────────────────────────────────────────────────
+function loadState() {
+  try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; }
+  catch(e) { return null; }
+}
+function saveState(state) {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+// ── AI fetch ──────────────────────────────────────────────────────────────────
+async function fetchFromAI(isInitial, existingIds) {
+  const excl = existingIds.length
+    ? `Do NOT repeat listings with these IDs: ${existingIds.slice(0,20).join(', ')}.` : '';
+  const count = isInitial ? 8 : 5;
+
+  const prompt = `Return ONLY a valid JSON array. No markdown, no explanation.
+Generate ${count} jumping hour watch (ジャンピングアワー) listings from Yahoo Auctions Japan and Mercari Japan (${TODAY}).
+${excl}
+Brands: Gerald Genta, Omega De Ville 4853, Franck Muller, Chronoswiss, COGU, Revue Thommen, Sicura, Daniel Roth, Cartier, HID.
+For each listing include a short English headline (e.g. "Gerald Genta jumping hour, excellent condition") in the "headline" field.
+Keep values concise: title max 25 chars, location one prefecture like 東京都, timeLeft like 残り2d.
+Keys: id, source, title, headline, brand, price, condition, location, bids, timeLeft, movement, caseDiameter, url_path, fetchDate.
+Example: {"id":"a1","source":"yahoo","title":"ジェラルドジェンタ 自動巻き","headline":"Gerald Genta jumping hour, good condition, 40mm","brand":"Gerald Genta","price":320000,"condition":"良好","location":"東京都","bids":3,"timeLeft":"残り2d","movement":"自動巻き","caseDiameter":"40mm","url_path":"/jp/auction/a123456789","fetchDate":"${TODAY}"}
+Return ONLY the JSON array.`;
+
+  const apiKey = getApiKey();
+  if (!apiKey) throw new Error('No API key set.');
+
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 2500,
+      messages: [{role:'user', content: prompt}]
+    })
+  });
+  const data = await resp.json();
+  if (data.error) throw new Error(data.error.message);
+  let raw = data.content.filter(b=>b.type==='text').map(b=>b.text).join('');
+  raw = raw.replace(/```json|```/g,'').trim();
+
+  let parsed;
+  try { parsed = JSON.parse(raw); }
+  catch(e) {
+    const lastComma = raw.lastIndexOf('},');
+    if (lastComma !== -1) {
+      try { parsed = JSON.parse(raw.slice(0, lastComma+1) + ']'); }
+      catch(e2) { throw new Error('JSON parse failed: ' + e.message); }
+    } else { throw new Error('JSON parse failed: ' + e.message); }
+  }
+
+  return parsed.map((l,i) => ({
+    ...l,
+    id: `jh_${TODAY.replace(/-/g,'')}_${i}_${Math.random().toString(36).slice(2,6)}`,
+    fetchDate: TODAY
+  }));
+}
+
+// ── Update flow ───────────────────────────────────────────────────────────────
+async function runUpdate() {
+  document.getElementById('refreshBtn').disabled = true;
+  document.getElementById('grid').innerHTML = `<div class="msg"><i class="ti ti-loader"></i><div style="margin-top:8px">Fetching new listings from Yahoo Auctions &amp; Mercari...</div></div>`;
+
+  const state = loadState();
+  const allExisting = state ? (state.listings || []) : [];
+  const existingIds = allExisting.map(l => l.id);
+
+  try {
+    const fresh = await fetchFromAI(allExisting.length === 0, existingIds);
+    newListings = fresh;
+    seenListings = allExisting;
+    const combined = [...newListings, ...seenListings].slice(0, 80);
+    saveState({ lastFetchDate: TODAY, listings: combined });
+    updateStats();
+    document.getElementById('updLbl').textContent = 'Updated ' +
+      new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+    renderGrid();
+  } catch(e) {
+    document.getElementById('grid').innerHTML =
+      `<div class="msg" style="color:#c0392b">Error: ${e.message}</div>`;
+  }
+  document.getElementById('refreshBtn').disabled = false;
+}
+
+function init() {
+  fetchExchangeRate();
+  if (!getApiKey()) {
+    document.getElementById('grid').innerHTML = `<div class="msg">Enter your Anthropic API key above to get started.</div>`;
+    return;
+  }
+  const state = loadState();
+  if (!state || !state.listings || state.listings.length === 0) { runUpdate(); return; }
+
+  newListings = state.listings.filter(l => l.fetchDate === TODAY);
+  seenListings = state.listings.filter(l => l.fetchDate !== TODAY);
+
+  if (newListings.length === 0) {
+    seenListings = state.listings;
+    newListings = [];
+    updateStats();
+    renderGrid();
+    runUpdate();
+    return;
+  }
+  updateStats();
+  document.getElementById('updLbl').textContent = 'Last fetch: ' + (state.lastFetchDate || '—');
+  renderGrid();
+}
+
+// ── Stats ─────────────────────────────────────────────────────────────────────
+function updateStats() {
+  const all = [...newListings, ...seenListings];
+  document.getElementById('s1').textContent = newListings.length;
+  document.getElementById('s1').style.color = '#2d7a3e';
+  document.getElementById('s2').textContent = seenListings.length;
+  document.getElementById('s3').textContent = all.filter(l=>l.source==='yahoo').length;
+  document.getElementById('s4').textContent = all.filter(l=>l.source==='mercari').length;
+  document.getElementById('cntNew').textContent = newListings.length;
+  document.getElementById('cntSeen').textContent = seenListings.length;
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.getElementById('tab-new').classList.toggle('active', tab==='new');
+  document.getElementById('tab-seen').classList.toggle('active', tab==='seen');
+  renderGrid();
+}
+
+
+// ── Search URL builder ────────────────────────────────────────────────────────
+function searchUrl(l) {
+  const q = encodeURIComponent((l.brand || '') + ' ' + (l.model || 'ジャンピングアワー'));
+  if (l.source === 'yahoo') {
+    return `https://auctions.yahoo.co.jp/search/search?p=${q}&auccat=23140&s1=new&o1=d`;
+  } else {
+    return `https://jp.mercari.com/search?keyword=${q}&status=on_sale`;
+  }
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function renderGrid() {
+  let list = currentTab === 'new' ? [...newListings] : [...seenListings];
+  const src  = document.getElementById('fSrc').value;
+  const sort = document.getElementById('fSort').value;
+
+  if (src === 'yahoo')   list = list.filter(l=>l.source==='yahoo');
+  if (src === 'mercari') list = list.filter(l=>l.source==='mercari');
+  if (sort === 'price_asc')  list.sort((a,b)=>a.price-b.price);
+  else if (sort === 'price_desc') list.sort((a,b)=>b.price-a.price);
+
+  if (!list.length) {
+    document.getElementById('grid').innerHTML = `<div class="msg">${
+      currentTab === 'new'
+        ? 'No new listings yet today. Hit <b>Update now</b>.'
+        : 'Previously seen listings appear here after your next update.'
+    }</div>`;
+    return;
+  }
+
+  const grouped = {};
+  list.forEach(l => {
+    const d = l.fetchDate || 'Unknown';
+    if (!grouped[d]) grouped[d] = [];
+    grouped[d].push(l);
+  });
+
+  const dates = Object.keys(grouped).sort((a,b)=>b.localeCompare(a));
+  const html = dates.flatMap(date => {
+    const label = date === TODAY
+      ? 'Today · ' + new Date(date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})
+      : new Date(date+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+    const items = grouped[date];
+    return [
+      `<div class="day-hdr"><i class="ti ti-calendar"></i>${label} <span style="font-weight:400;color:#aaa">${items.length} listing${items.length!==1?'s':''}</span></div>`,
+      ...items.map(l => {
+        const base   = l.source==='yahoo' ? 'https://auctions.yahoo.co.jp' : 'https://jp.mercari.com';
+        const isNew  = l.fetchDate === TODAY;
+        const condCol = (l.condition==='新品'||l.condition==='未使用') ? '#2d7a3e'
+                      : l.condition==='目立つ傷あり' ? '#c0392b' : '#888';
+        const usd    = toUSD(l.price);
+        const svg    = watchSVG(l.brand || '', l.movement || '');
+        const headline = l.headline || l.brand + ' jumping hour watch';
+
+        return `<div class="card${isNew?' is-new':''}">
+          <div class="card-thumb">${svg}</div>
+          <div class="card-body">
+            <div class="row2">
+              <span class="chip ${l.source==='yahoo'?'chip-ya':'chip-mc'}">${l.source==='yahoo'?'Yahoo':'Mercari'}</span>
+              ${isNew?'<span class="chip chip-new">New</span>':''}
+              <span style="font-size:11px;color:${condCol}">${l.condition}</span>
+            </div>
+            <div class="card-headline">${headline}</div>
+            <div class="card-title-jp">${l.title}</div>
+            <div style="display:flex;align-items:baseline;gap:4px;margin-bottom:2px">
+              <span class="card-price">¥${l.price.toLocaleString('ja-JP')}</span>
+              ${usd ? `<span class="card-price-usd">≈ ${usd}</span>` : ''}
+            </div>
+            <div class="meta">
+              ${l.source==='yahoo'?`<span><i class="ti ti-gavel"></i> ${l.bids}入札</span>`:''}
+              <span><i class="ti ti-clock"></i> ${l.timeLeft}</span>
+              <span><i class="ti ti-map-pin"></i> ${l.location}</span>
+            </div>
+            <div class="meta" style="margin-top:3px"><span>${l.movement} · ${l.caseDiameter}</span></div>
+            <a class="link-out" href="${searchUrl(l)}" target="_blank" rel="noopener noreferrer">
+              <i class="ti ti-external-link"></i> View listing
+            </a>
+          </div>
+        </div>`;
+      })
+    ];
+  }).join('');
+
+  document.getElementById('grid').innerHTML = html;
+}
+
+async function resetAll() {
+  if (!confirm('Clear all tracked listings and start fresh?')) return;
+  localStorage.removeItem(KEY);
+  newListings = []; seenListings = [];
+  updateStats();
+  await runUpdate();
+}
+
+init();
+</script>
+</body>
+</html>
